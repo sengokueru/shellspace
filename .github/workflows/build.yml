@@ -87,6 +87,16 @@ jobs:
           cp README.md dist/
           cp check-install.ps1 dist/
 
+      - name: Verify Apple Silicon and Intel slices
+        if: matrix.slug == 'macos'
+        run: |
+          set -euxo pipefail
+          codesign --force --sign - dist/ShellSpace.component
+          for bundle in dist/ShellSpace.vst3 dist/ShellSpace.component; do
+            lipo "$bundle/Contents/MacOS/ShellSpace" -verify_arch arm64 x86_64
+            codesign --verify --strict --verbose=2 "$bundle"
+          done
+
       - name: Validate VST3 with pluginval
         shell: bash
         run: |

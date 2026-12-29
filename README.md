@@ -2,8 +2,8 @@
 
 ドラムの**胴鳴り**、楽器キャビネット、ホールの**残響**を扱うコンボリューション・プラグイン。
 
-- 形式: **VST3 / Windows x64・macOS universal、Audio Unit / macOS universal**
-- 最新機能版: **v0.4.1**
+- 形式: **VST3 / Windows x64・macOS universal、Audio Unit / macOS universal**（Apple Silicon / Intel 両対応、macOS 11 以降）
+- 最新機能版: **v0.4.2**
 - フレームワーク: [JUCE](https://juce.com/) 9
 - Visual C++ 再頒布可能パッケージは**不要**（CRT を静的リンク済み）
 
@@ -29,16 +29,30 @@ Wet HPF は **WET 側だけ**に掛かるので、原音の低域を削らずに
 | **Shell Character** | Studio / Projection / Tight / Open（胴の構造による鳴り方の違い） |
 | **SPACE** | 天井の高いオペラハウス型ホール。Full / ドラム用（低域を締めた版）。**True Stereo**（4ch IR）対応 |
 | **IR 差し替え** | 各セクションから自分の wav を読み込める。パスはプロジェクトに保存される |
-| **プリセット** | 9 種（Initを含む） |
+| **プリセット** | 11 種（Initを含む） |
 
 Level 系は既定が **-60dB（＝切）**。挿しただけでは音が変わらない。
+
+## ギター・ベースの使い分け
+
+機材の種類ではなく、**入ってくる音がもうキャビを通っているか**で選ぶ。
+
+| 録り方 | プリセット | 動作 |
+|---|---|---|
+| インターフェイス直 → アンプシム（**キャビ OFF**） | `DI: Guitar Cab` / `DI: Bass Cab` | キャビを掛ける。原音は切 |
+| マルチでキャビまで通した音、マイク録り | `Cab'd: Guitar + Hall` / `Cab'd: Bass + Hall` | キャビは切。ホールだけ足す |
+
+- アンプシム側のキャビが ON なら、直録りでもキャビ済み（`Cab'd`）を使う。両方掛けると二重になってこもる。
+- マルチでもキャビを OFF にして録ったなら `DI` を使う。
+- BODY と SPACE は並列なので、`DI` のまま SPACE を上げると**キャビ前の音**がホールに入る。
+  ホールも欲しいときは `DI` の後ろにもう1つ ShellSpace を挿し、そちらで `Cab'd` を選ぶ。
 
 ## インストール
 
 ### 配布パッケージ
 
-- Windows: `ShellSpace-0.4.1-Setup.exe`、または`ShellSpace-0.4.1-Windows-x64.zip`
-- macOS: VST3とAUを選べる`ShellSpace-0.4.1-macOS.pkg`、またはフォーマット別ZIP
+- Windows: `ShellSpace-0.4.2-Setup.exe`、または`ShellSpace-0.4.2-Windows-x64.zip`
+- macOS: VST3とAUを選べる`ShellSpace-0.4.2-macOS.pkg`、またはフォーマット別ZIP
 
 > **v0.4.0 は使わないこと。** クラッシュ・モノラルでの素通し・IR 末尾のゴーストがある。
 > バイナリは取り下げ済み。

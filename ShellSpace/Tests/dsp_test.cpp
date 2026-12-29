@@ -323,6 +323,55 @@ int main()
         }
     }
 
+    std::cout << "\n== プリセット: キャビ前 / キャビ済みの分離 ==" << std::endl;
+    {
+        ShellSpaceProcessor names;
+        // 保存済みプロジェクトは番号で覚えているので、既存の位置が動いたら失敗にする
+        check (names.getProgramName (4) == "DI: Guitar Cab" && names.getProgramName (5) == "DI: Bass Cab"
+                   && names.getProgramName (8) == "Body + Hall", "既存プリセットの番号が変わっていない");
+
+        for (int program : { 4, 5, 9, 10 })
+        {
+            ShellSpaceProcessor proc;
+            proc.setCurrentProgram (program);
+            proc.prepareToPlay (sr, prepared);
+            warmUp (proc, sr, prepared);
+
+            // 1発のインパルスを入れて、最初の5ms(直接音とキャビ)と残り(ホール)に分けて測る
+            const int early = (int) (sr * 0.005);
+            juce::MidiBuffer midi;
+            double direct = 0.0, tail = 0.0;
+            float first = 0.0f, smear = 0.0f;
+            for (int n = 0; n < (int) (sr * 2.0); n += prepared)
+            {
+                juce::AudioBuffer<float> b (2, prepared);
+                b.clear();
+                if (n == 0) { b.setSample (0, 0, 1.0f); b.setSample (1, 0, 1.0f); }
+                proc.processBlock (b, midi);
+                for (int i = 0; i < prepared; ++i)
+                {
+                    const float v = b.getSample (0, i);
+                    if (n + i == 0) first = v;
+                    else if (n + i < early) smear = std::max (smear, std::abs (v));
+                    (n + i < early ? direct : tail) += (double) v * v;
+                }
+            }
+            const auto name = proc.getProgramName (program);
+            const double ratio = 10.0 * std::log10 ((tail + 1e-20) / (direct + 1e-20));
+            std::cout << "  " << name << ": first=" << first << " smear=" << smear
+                      << " tail/direct=" << ratio << " dB" << std::endl;
+
+            if (program < 9)
+                check (smear > 0.001f && first < 0.9f, name + " はキャビが掛かり原音が漏れない");
+            else
+            {
+                check (std::abs (first - 1.0f) < 0.001f && smear < 1e-6f,
+                       name + " は原音にキャビを重ねない");
+                check (tail > 1e-8, name + " はホールが鳴る");
+            }
+        }
+    }
+
     std::cout << "\n================================" << std::endl;
     std::cout << (failures == 0 ? "ALL PASSED" : juce::String (failures) + " FAILED") << std::endl;
     return failures == 0 ? 0 : 1;

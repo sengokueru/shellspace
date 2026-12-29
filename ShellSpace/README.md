@@ -4,7 +4,7 @@
 [../IR](../IR) で作ったIRをプラグインに埋め込むので、単体で完結する。
 
 - 形式: **VST3 / Windows x64・macOS universal、Audio Unit / macOS universal**
-- 配布版: **v0.4.1**
+- 配布版: **v0.4.2**
 - フレームワーク: JUCE（`juce::dsp::Convolution` = 分割FFT畳み込み）
 
 ## 信号の流れ
@@ -43,15 +43,29 @@ Level系は既定が **-60dB（＝無音）**。挿しただけでは音が変�
 
 ## インストールとフィードバック
 
-- Windows: `ShellSpace-0.4.1-Setup.exe`、またはポータブルZIP内の
+- Windows: `ShellSpace-0.4.2-Setup.exe`、またはポータブルZIP内の
   `ShellSpace.vst3` をVST3フォルダへ配置。
-- macOS: `ShellSpace-0.4.1-macOS.pkg`、またはVST3/AU別のZIPを展開して
+- macOS: `ShellSpace-0.4.2-macOS.pkg`、またはVST3/AU別のZIPを展開して
   `/Library/Audio/Plug-Ins/VST3` / `/Library/Audio/Plug-Ins/Components` へ配置。
 - 未署名ビルドのため、OSのセキュリティ確認が表示される場合がある。
 
 不具合は [Bug report](https://github.com/sengokueru/shellspace/issues/new?template=bug_report.yml)、
 音・操作感は [Sound and UX feedback](https://github.com/sengokueru/shellspace/issues/new?template=sound_feedback.yml)
 から、OS・DAW・フォーマット・選択中のBODY/胴材/キットと共に送ってほしい。
+
+## ギター・ベースの使い分け
+
+機材の種類ではなく、**入ってくる音がもうキャビを通っているか**で選ぶ。
+
+| 録り方 | プリセット | 動作 |
+|---|---|---|
+| インターフェイス直 → アンプシム（**キャビ OFF**） | `DI: Guitar Cab` / `DI: Bass Cab` | キャビを掛ける。原音は切 |
+| マルチでキャビまで通した音、マイク録り | `Cab'd: Guitar + Hall` / `Cab'd: Bass + Hall` | キャビは切。ホールだけ足す |
+
+- アンプシム側のキャビが ON なら、直録りでもキャビ済み（`Cab'd`）を使う。両方掛けると二重になってこもる。
+- マルチでもキャビを OFF にして録ったなら `DI` を使う。
+- BODY と SPACE は並列なので、`DI` のまま SPACE を上げると**キャビ前の音**がホールに入る。
+  ホールも欲しいときは `DI` の後ろにもう1つ ShellSpace を挿し、そちらで `Cab'd` を選ぶ。
 
 ## ドラムキット・キャビネットモデル
 

@@ -1,7 +1,7 @@
 // エディタを実際に描画してPNGに書き出す。
 // レイアウトは座標を手で組んでいるので、見ずに「こうなっているはず」と言わないための道具。
 //
-//   ShellSpaceUI.exe <out.png>
+//   ShellSpaceUI.exe <out.png> [プリセット番号]
 //
 // VST3経由ではなくプラグインのソースを直接リンクしている。
 // VST3のエディタはネイティブ子ウィンドウなので、ホスト経由だとスナップショットが取れないため。
@@ -22,6 +22,8 @@ int main (int argc, char** argv)
                                           .getChildFile ("shellspace_ui.png"));
 
     ShellSpaceProcessor proc;
+    if (argc >= 3)
+        proc.setCurrentProgram (juce::String (argv[2]).getIntValue());
     proc.prepareToPlay (48000.0, 512);
 
     std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());

@@ -184,8 +184,25 @@ ShellSpaceEditor::ShellSpaceEditor (ShellSpaceProcessor& p)
         box.setColour (juce::ComboBox::outlineColourId, kText.withAlpha (0.25f));
     };
 
-    for (int i = 0; i < proc.getNumPrograms(); ++i)
-        presetBox.addItem (proc.getProgramName (i), i + 1);
+    // 入力の種類で分けて見せる。項目IDはプログラム番号 + 1 のまま(並べ替えても番号は変わらない)。
+    {
+        juce::Array<int> drums, di, cabbed;
+        for (int i = 0; i < proc.getNumPrograms(); ++i)
+        {
+            const auto name = proc.getProgramName (i);
+            (name.startsWith ("DI:") ? di : name.startsWith ("Cab'd:") ? cabbed : drums).add (i);
+        }
+
+        auto addGroup = [this] (const juce::String& heading, const juce::Array<int>& programs)
+        {
+            presetBox.addSectionHeading (heading);
+            for (int i : programs)
+                presetBox.addItem (proc.getProgramName (i), i + 1);
+        };
+        addGroup (u8 ("ドラム・ホール"), drums);
+        addGroup (u8 ("ギター/ベース：キャビ前の音（直録り＋アンプシム、キャビOFF）"), di);
+        addGroup (u8 ("ギター/ベース：キャビ済みの音（マルチ、マイク録り）"), cabbed);
+    }
 
     presetBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
     presetBox.onChange = [this]
@@ -218,7 +235,7 @@ ShellSpaceEditor::ShellSpaceEditor (ShellSpaceProcessor& p)
     setUpChoice (bodyKit,      "bodyKit",      bodyKitAtt);
     setUpChoice (spaceType,    "spaceType",    spaceTypeAtt);
 
-    bodyType.setTooltip (u8 ("ドラム胴鳴り／ギターキャビ／ベースキャビ"));
+    bodyType.setTooltip (u8 ("ドラム胴鳴り／ギターキャビ／ベースキャビ。キャビは、まだキャビを通っていない音にだけ使う"));
     bodyMaterial.setTooltip (u8 ("胴材。キャビ選択時は使用しません"));
     bodyKit.setTooltip (u8 ("胴の構造（プライ・厚み・フープ）による鳴り方の違い"));
 
@@ -269,7 +286,7 @@ ShellSpaceEditor::ShellSpaceEditor (ShellSpaceProcessor& p)
     for (auto* f : { &bodyLevel, &spaceLevel, &dry, &out })
         addAndMakeVisible (f);
 
-    refreshIRLabels();
+    timerCallback(); // 開いた瞬間から状態表示を出す
     startTimerHz (4);
 
     setSize (kEditorW, kEditorH);
@@ -360,12 +377,23 @@ void ShellSpaceEditor::timerCallback()
     if (bodyErr .isNotEmpty())      status = "BODY: "  + bodyErr;
     else if (spaceErr.isNotEmpty()) status = "SPACE: " + spaceErr;
 
+    const bool isError = status.isNotEmpty();
+
+    // キャビの二重掛けは音だけでは気付きにくいので、鳴っている間は前提を出しておく
+    if (! isError && bodyTypeIndex >= 3 && proc.getUserIR (true) == juce::File())
+    {
+        const bool cabOn = proc.apvts.getRawParameterValue ("bodyLevel")->load() > -60.0f
+                        && proc.apvts.getRawParameterValue ("bodyMute") ->load() < 0.5f;
+        status = cabOn ? u8 ("キャビ使用中：キャビ前の音専用。キャビ済みの音に使うと二重になります")
+                       : u8 ("キャビは切：キャビ済みの音はこのままでOK");
+    }
+
     if (status != lastStatus)
     {
         lastStatus = status;
         statusLabel.setText (status, juce::dontSendNotification);
         statusLabel.setColour (juce::Label::textColourId,
-                               status.isEmpty() ? kText.withAlpha (0.55f) : kWarn);
+                               isError ? kWarn : kText.withAlpha (0.55f));
         repaint();
     }
 }
